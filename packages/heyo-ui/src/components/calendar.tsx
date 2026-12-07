@@ -1,6 +1,14 @@
 "use client";
 
-import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { cn } from "../lib/cn";
 import { ChevronLeftIcon, ChevronRightIcon } from "../lib/icons";
 
@@ -26,6 +34,33 @@ export function isSameDay(a: Date, b: Date): boolean {
 
 function addMonths(date: Date, count: number): Date {
   return new Date(date.getFullYear(), date.getMonth() + count, 1);
+}
+
+function addDays(date: Date, count: number): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + count);
+}
+
+/** Same day of the month, clamped: Jan 31 + 1 month is Feb 28, not Mar 3. */
+function shiftMonths(date: Date, count: number): Date {
+  const target = addMonths(date, count);
+  const last = new Date(
+    target.getFullYear(),
+    target.getMonth() + 1,
+    0,
+  ).getDate();
+  return new Date(
+    target.getFullYear(),
+    target.getMonth(),
+    Math.min(date.getDate(), last),
+  );
+}
+
+function monthIndex(date: Date): number {
+  return date.getFullYear() * 12 + date.getMonth();
+}
+
+function dayKey(date: Date): string {
+  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
 }
 
 export interface DateRange {
@@ -97,6 +132,12 @@ export interface CalendarRangeProps extends CalendarBaseProps {
  * leaving gaps between days, and two months side by side stay the same width as
  * the headings above them. A calendar that stretches is a calendar whose
  * columns drift.
+ *
+ * The grid is a single Tab stop. Arrow keys move by day and week, Home/End to
+ * the ends of the week, Page Up/Down by month (with Shift, by year), and
+ * walking off the edge of the visible months pages the calendar along with
+ * you. Unavailable days stay reachable — announced, just not pickable — so the
+ * keyboard never skips over a hole without saying why.
  */
 export function Calendar(props: CalendarProps | CalendarRangeProps) {
   // One internal shape, because a discriminated union can't be destructured
@@ -135,6 +176,22 @@ export function Calendar(props: CalendarProps | CalendarRangeProps) {
   });
   /** The date under the pointer, used to preview a half-finished range. */
   const [hovered, setHovered] = useState<Date | null>(null);
+  /** The roving Tab stop, once the user has moved it. */
+  const [focused, setFocused] = useState<Date | null>(null);
+  /** Set by the keyboard handler so the effect below only steals focus then. */
+  const pendingFocus = useRef(false);
+  const gridRef = useRef<HTMLDivElement>(null);
+
+  const dayLabel = useMemo(
+    () =>
+      new Intl.DateTimeFormat(locale, {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }),
+    [locale],
+  );
 
   const weekdays = useMemo(() => {
     const format = new Intl.DateTimeFormat(locale, { weekday: "short" });
@@ -173,6 +230,71 @@ export function Calendar(props: CalendarProps | CalendarRangeProps) {
     if (min && date < startOfDay(min)) return true;
     if (max && date > startOfDay(max)) return true;
     return disabledDate?.(date) ?? false;
+  }
+
+  const firstVisible = monthIndex(month);
+  const lastVisible = firstVisible + months - 1;
+  const isVisible = (date: Date) =>
+    monthIndex(date) >= firstVisible && monthIndex(date) <= lastVisible;
+
+  // Where Tab lands: the day the user moved to, else the selection, else
+  // today, else the 1st — whichever is on screen first.
+  const tabStop =
+    [focused, selectedDate, range?.from ?? null, today].find(
+      (date): date is Date => date !== null && isVisible(date),
+    ) ?? month;
+
+  useEffect(() => {
+    if (!pendingFocus.current) return;
+    pendingFocus.current = false;
+    gridRef.current
+      ?.querySelector<HTMLElement>(
+        `[data-day="${dayKey(tabStop)}"]:not([data-outside])`,
+      )
+      ?.focus();
+  });
+
+  function moveFocus(next: Date) {
+    // Walking past the visible months pages the calendar so the day stays in
+    // view: back to its own month, or forward far enough that it's the last.
+    if (monthIndex(next) < firstVisible) {
+      setMonth(new Date(next.getFullYear(), next.getMonth(), 1));
+    } else if (monthIndex(next) > lastVisible) {
+      setMonth(addMonths(next, -(months - 1)));
+    }
+    setFocused(next);
+    if (!single) setHovered(next);
+    pendingFocus.current = true;
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const from = tabStop;
+    const weekday = (from.getDay() - weekStartsOn + 7) % 7;
+    const next = (() => {
+      switch (event.key) {
+        case "ArrowLeft":
+          return addDays(from, -1);
+        case "ArrowRight":
+          return addDays(from, 1);
+        case "ArrowUp":
+          return addDays(from, -7);
+        case "ArrowDown":
+          return addDays(from, 7);
+        case "Home":
+          return addDays(from, -weekday);
+        case "End":
+          return addDays(from, 6 - weekday);
+        case "PageUp":
+          return shiftMonths(from, event.shiftKey ? -12 : -1);
+        case "PageDown":
+          return shiftMonths(from, event.shiftKey ? 12 : 1);
+        default:
+          return null;
+      }
+    })();
+    if (!next) return;
+    event.preventDefault();
+    moveFocus(next);
   }
 
   function choose(date: Date) {
@@ -219,7 +341,17 @@ export function Calendar(props: CalendarProps | CalendarRangeProps) {
       onPointerLeave={() => setHovered(null)}
       {...rest}
     >
-      <div className="flex gap-6">
+      <div
+        ref={gridRef}
+        className="flex gap-6"
+        onKeyDown={handleKeyDown}
+        onBlur={(event) => {
+          // Keyboard range preview ends when focus leaves the grid.
+          if (!event.currentTarget.contains(event.relatedTarget as Node)) {
+            setHovered(null);
+          }
+        }}
+      >
         {panels.map((panel, index) => (
           <div
             key={index}
@@ -233,7 +365,10 @@ export function Calendar(props: CalendarProps | CalendarRangeProps) {
               {index === 0 ? (
                 <CalendarNav
                   label="Previous month"
-                  onClick={() => setMonth(addMonths(month, -1))}
+                  onClick={() => {
+                    setMonth(addMonths(month, -1));
+                    setFocused(null);
+                  }}
                 >
                   <ChevronLeftIcon className="size-3.5" />
                 </CalendarNav>
@@ -251,7 +386,10 @@ export function Calendar(props: CalendarProps | CalendarRangeProps) {
               {index === panels.length - 1 ? (
                 <CalendarNav
                   label="Next month"
-                  onClick={() => setMonth(addMonths(month, 1))}
+                  onClick={() => {
+                    setMonth(addMonths(month, 1));
+                    setFocused(null);
+                  }}
                 >
                   <ChevronRightIcon className="size-3.5" />
                 </CalendarNav>
@@ -287,6 +425,7 @@ export function Calendar(props: CalendarProps | CalendarRangeProps) {
                       const outside =
                         date.getMonth() !== panel.month.getMonth();
                       const disabled = isDisabled(date);
+                      const isTabStop = !outside && isSameDay(date, tabStop);
 
                       const isStart = Boolean(
                         rangeStartDate && isSameDay(date, rangeStartDate),
@@ -328,14 +467,25 @@ export function Calendar(props: CalendarProps | CalendarRangeProps) {
                         >
                           <button
                             type="button"
-                            disabled={disabled}
-                            tabIndex={outside ? -1 : 0}
+                            // `aria-disabled`, not `disabled`: a disabled
+                            // button drops out of the focus order, and arrow
+                            // keys would silently hop over it.
+                            aria-disabled={disabled || undefined}
+                            tabIndex={isTabStop ? 0 : -1}
+                            // The visible "14" alone tells a screen reader
+                            // nothing about which month it's in.
+                            aria-label={dayLabel.format(date)}
                             aria-pressed={selected || undefined}
                             aria-current={
                               isSameDay(date, today) ? "date" : undefined
                             }
-                            onClick={() => choose(date)}
+                            onClick={() => {
+                              setFocused(date);
+                              choose(date);
+                            }}
                             onPointerEnter={() => setHovered(date)}
+                            data-day={dayKey(date)}
+                            data-disabled={disabled ? "" : undefined}
                             data-outside={outside ? "" : undefined}
                             data-selected={selected ? "" : undefined}
                             data-in-range={inRange ? "" : undefined}
@@ -356,7 +506,7 @@ export function Calendar(props: CalendarProps | CalendarRangeProps) {
                               "data-today:not-data-selected:after:left-1/2 data-today:not-data-selected:after:-translate-x-1/2",
                               "data-today:not-data-selected:after:size-1 data-today:not-data-selected:after:rounded-full",
                               "data-today:not-data-selected:after:bg-heyo-brand",
-                              "disabled:pointer-events-none disabled:text-heyo-inactive disabled:line-through",
+                              "data-disabled:pointer-events-none data-disabled:text-heyo-inactive data-disabled:line-through",
                             )}
                           >
                             {date.getDate()}
