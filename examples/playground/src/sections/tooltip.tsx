@@ -6,10 +6,10 @@ export function TooltipSection() {
   return (
     <Section
       title="Tooltip"
-      description="A hover or focus hint. Opens instantly, needs no provider, and never holds anything interactive."
+      description="A hover or focus hint. Waits a beat on the first hover, then opens instantly for its neighbours — sweep across a row to feel it. Needs no provider and never holds anything interactive."
     >
       <Example label="side">
-        <Tooltip content="Opens instantly" side="top">
+        <Tooltip content="Anchored top" side="top">
           <Button variant="secondary">Top</Button>
         </Tooltip>
         <Tooltip content="Anchored right" side="right">
@@ -35,15 +35,15 @@ export function TooltipSection() {
         </Tooltip>
       </Example>
 
-      <Example label="arrow / delay">
+      <Example label="arrow / delay (400ms by default)">
         <Tooltip content="Pointer on by default">
           <Button variant="outline">arrow</Button>
         </Tooltip>
         <Tooltip content="No pointer" arrow={false}>
           <Button variant="outline">arrow=false</Button>
         </Tooltip>
-        <Tooltip content="Waited 500ms" delay={500}>
-          <Button variant="outline">delay=500</Button>
+        <Tooltip content="No wait at all" delay={0}>
+          <Button variant="outline">delay=0</Button>
         </Tooltip>
       </Example>
 
