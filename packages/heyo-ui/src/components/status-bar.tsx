@@ -192,6 +192,8 @@ export function StatusDot({
         <span
           className={cn(
             "absolute inset-0 animate-ping rounded-full opacity-60",
+            // Reduced motion: the solid dot already says "live".
+            "motion-reduce:hidden",
             levelColor[status],
           )}
         />

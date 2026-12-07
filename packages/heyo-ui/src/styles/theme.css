@@ -79,6 +79,19 @@
   --color-heyo-fill: light-dark(#e4e4e7, #27272a);
   --color-heyo-fill-hover: light-dark(#d4d4d8, #3f3f46);
   --color-heyo-interact: light-dark(#d4d4d8, #3f3f46);
+  /*
+   * The edge of a control you *toggle* — checkbox, radio, an off switch. A
+   * step firmer than `line`: an empty 16px box has no fill and no text to
+   * find it by, so its outline is the whole affordance. On a near-black page
+   * the ordinary hairline left an unchecked box all but invisible.
+   */
+  --color-heyo-edge: light-dark(oklch(0% 0 0 / 0.2), oklch(100% 0 0 / 0.2));
+  /*
+   * The knob of an *off* switch. Raised, so always lighter than the track it
+   * sits in — white on light, a light grey on dark. (Using `on-brand` here put
+   * a near-black knob in a dark track: it read as a hole, not a handle.)
+   */
+  --color-heyo-thumb: light-dark(#ffffff, #d4d4d8);
 
   /* ---------------------------------------------------------------------
    * Edges
@@ -166,21 +179,35 @@
   /* ---------------------------------------------------------------------
    * Type scale — hierarchy comes from weight and colour, not size.
    * Most of the interface sits on `base`.
+   *
+   * Tracking is part of the size, not a utility you remember to add. Type
+   * set at one letter-spacing reads loose when it's large and cramped when
+   * it's small, so each step carries Inter's own dynamic-tracking curve
+   * (−0.0223 + 0.185·e^(−0.1745·px)): neutral at 12px, tightening
+   * smoothly to about −2% by the 28px display size. Headings stop looking
+   * like body text that was scaled up.
    * ------------------------------------------------------------------ */
   --text-xs: 12px;
   --text-xs--line-height: 1.3333;
+  --text-xs--letter-spacing: 0em;
   --text-sm: 13px;
   --text-sm--line-height: 1.5385;
+  --text-sm--letter-spacing: -0.003em;
   --text-base: 14px;
   --text-base--line-height: 1.5;
+  --text-base--letter-spacing: -0.006em;
   --text-lg: 16px;
   --text-lg--line-height: 1.5;
+  --text-lg--letter-spacing: -0.011em;
   --text-xl: 18px;
   --text-xl--line-height: 1.4444;
+  --text-xl--letter-spacing: -0.014em;
   --text-2xl: 22px;
   --text-2xl--line-height: 1.2727;
+  --text-2xl--letter-spacing: -0.018em;
   --text-3xl: 28px;
   --text-3xl--line-height: 1.2143;
+  --text-3xl--letter-spacing: -0.021em;
 
   /* ---------------------------------------------------------------------
    * Radii — chip / control / card / window
@@ -331,6 +358,27 @@
     color-scheme: dark;
   }
 
+  /*
+   * Asked-for contrast. The translucent hairlines that keep the default look
+   * quiet are the first thing to disappear for someone who needs more
+   * definition, so they firm up — and placeholder text stops being decoration.
+   */
+  @media (prefers-contrast: more) {
+    :root {
+      --color-heyo-hairline: light-dark(
+        oklch(0% 0 0 / 0.22),
+        oklch(100% 0 0 / 0.24)
+      );
+      --color-heyo-line: light-dark(oklch(0% 0 0 / 0.4), oklch(100% 0 0 / 0.4));
+      --color-heyo-edge: light-dark(
+        oklch(0% 0 0 / 0.55),
+        oklch(100% 0 0 / 0.55)
+      );
+      --text-color-heyo-subtle: light-dark(#52525b, #d4d4d8);
+      --text-color-heyo-placeholder: light-dark(#71717a, #a1a1aa);
+    }
+  }
+
   ::selection {
     background-color: --alpha(var(--color-heyo-brand) / 25%);
   }
@@ -428,6 +476,132 @@
   @media (prefers-reduced-motion: reduce) {
     &::after {
       animation: none;
+    }
+  }
+}
+
+/*
+ * The toast deck.
+ *
+ * Collapsed, the stack is three cards deep and every card is the height of
+ * the front one: a taller toast behind a short one would otherwise stick out
+ * below it, and a shorter one would vanish. Each card behind peeks
+ * `--toast-peek` past the one in front and is 5% narrower, scaling from the
+ * edge the stack grows away from, so the peek is exact whatever the heights.
+ * Hover or focus fans it out into a list at the heights Base UI measured.
+ *
+ * Everything moves through one `transform`, so the swipe offset Base UI
+ * publishes (`--toast-swipe-movement-*`) composes with the deck position: a
+ * swiped toast tracks the finger 1:1 — no transition while it's held — and
+ * leaves in the direction it was thrown. Otherwise it enters from, and exits
+ * to, the screen edge it lives on.
+ *
+ * `--toast-dir` is +1 for a top stack (grows downward), −1 for a bottom one.
+ */
+@utility heyo-toast {
+  --toast-peek: 10px;
+  --toast-gap: 8px;
+  --toast-scale: max(0, calc(1 - var(--toast-index) * 0.05));
+  /* Base UI drops the height variables while a toast is leaving, so every
+     use has a fallback — without one the whole transform turned invalid and
+     a thrown toast slid back to where it started instead of away. */
+  --toast-h: var(--toast-frontmost-height, var(--toast-height));
+  --toast-y: calc(
+    var(--toast-dir) *
+      (
+        var(--toast-index) * var(--toast-peek) + (1 - var(--toast-scale)) *
+          var(--toast-h, 0px)
+      )
+  );
+
+  z-index: calc(100 - var(--toast-index));
+  height: var(--toast-h, auto);
+  transform-origin: bottom center;
+  transform: translateX(var(--toast-swipe-movement-x, 0px))
+    translateY(calc(var(--toast-y) + var(--toast-swipe-movement-y, 0px)))
+    scale(var(--toast-scale));
+  /* Three deep, however many are queued. */
+  opacity: calc(1 - max(0, var(--toast-index) - 2));
+  transition:
+    transform 400ms var(--ease-heyo),
+    opacity 250ms var(--ease-heyo),
+    height 200ms var(--ease-heyo);
+
+  &[data-from="top"] {
+    transform-origin: top center;
+  }
+
+  /* Bridges the gap between fanned-out cards, so moving the pointer from one
+     to the next doesn't fall through, collapse the stack and re-expand it. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    height: calc(var(--toast-gap) + 1px);
+  }
+  &[data-from="bottom"]::after {
+    bottom: 100%;
+  }
+  &[data-from="top"]::after {
+    top: 100%;
+  }
+
+  &[data-expanded] {
+    --toast-scale: 1;
+    --toast-y: calc(
+      var(--toast-dir) *
+        (var(--toast-offset-y) + var(--toast-index) * var(--toast-gap))
+    );
+    height: var(--toast-height, auto);
+    opacity: 1;
+  }
+
+  /* In from the edge it lives on, and back out the same way. */
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+    transform: translateY(calc(var(--toast-dir) * -150%));
+  }
+
+  /* The finger is the animation while it's down. */
+  &[data-swiping] {
+    transition: none;
+  }
+
+  /* Thrown: keep going the way it was thrown, from wherever it was let go. */
+  &[data-ending-style][data-swipe-direction="right"] {
+    transform: translateX(calc(var(--toast-swipe-movement-x) + 150%))
+      translateY(var(--toast-y));
+  }
+  &[data-ending-style][data-swipe-direction="left"] {
+    transform: translateX(calc(var(--toast-swipe-movement-x) - 150%))
+      translateY(var(--toast-y));
+  }
+  &[data-ending-style][data-swipe-direction="down"] {
+    transform: translateY(calc(var(--toast-swipe-movement-y) + 150%));
+  }
+  &[data-ending-style][data-swipe-direction="up"] {
+    transform: translateY(calc(var(--toast-swipe-movement-y) - 150%));
+  }
+
+  /* Leaving is quicker than arriving: the system tidying up. */
+  &[data-ending-style] {
+    transition-duration: 250ms, 200ms, 200ms;
+  }
+
+  /* Past `limit`, Base UI keeps a toast mounted but inert. */
+  &[data-limited] {
+    opacity: 0;
+  }
+
+  /* Reduced motion: toasts fade where they stand, the deck reflows without
+     travel. Swipe tracking stays — that's the user's own movement. */
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity 200ms ease;
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      transform: translateY(var(--toast-y)) scale(var(--toast-scale));
     }
   }
 }

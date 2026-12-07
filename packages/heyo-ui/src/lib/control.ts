@@ -19,6 +19,15 @@ export const controlChrome = [
   "outline-none focus:outline-none",
   "disabled:cursor-not-allowed disabled:bg-heyo-recessed disabled:text-heyo-inactive",
   "data-[invalid]:ring-heyo-danger",
+  // The browser's own parts of `type="file"` and `type="date"`, so a native
+  // input doesn't arrive in the middle of a form looking like 2009: the file
+  // button becomes a small chip, the calendar glyph goes the same quiet grey
+  // as every other adornment.
+  "file:mr-2.5 file:cursor-pointer file:rounded-sm file:border-0 file:bg-heyo-fill",
+  "file:px-1.5 file:py-px file:text-xs file:font-medium file:text-heyo-default",
+  "hover:file:bg-heyo-fill-hover [&[type=file]]:content-center",
+  "[&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-50",
+  "[&::-webkit-calendar-picker-indicator]:hover:opacity-80",
 ];
 
 /**

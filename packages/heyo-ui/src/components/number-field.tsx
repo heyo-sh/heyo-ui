@@ -8,8 +8,32 @@ import {
   controlSizeVariants,
   type ControlSize,
 } from "../lib/control";
-import { ChevronDownIcon, ChevronUpIcon, GripVerticalIcon } from "../lib/icons";
+import { GripVerticalIcon, MinusIcon, PlusIcon } from "../lib/icons";
 import { Field, type FieldOwnProps } from "./field";
+
+/**
+ * The stepper buttons: square, full height, one per side of a hairline.
+ *
+ * Side by side rather than stacked. Two stacked halves of a 32px control are
+ * 15px-tall targets with 12px chevrons in them — fiddly with a mouse,
+ * hopeless with a thumb. A − and a + at the control's own height are 32px
+ * squares that say what they do, and the field stays exactly as tall as every
+ * other control.
+ */
+const stepperClass = cn(
+  "flex aspect-square h-full shrink-0 cursor-pointer items-center justify-center",
+  "border-l border-heyo-hairline text-heyo-subtle select-none",
+  "transition-colors duration-100 ease-heyo",
+  "hover:bg-heyo-tint hover:text-heyo-default active:bg-heyo-fill",
+  "data-disabled:cursor-not-allowed data-disabled:text-heyo-inactive data-disabled:hover:bg-transparent",
+);
+
+const stepperIconSize: Record<ControlSize, string> = {
+  xs: "size-2.5",
+  sm: "size-3",
+  base: "size-3.5",
+  lg: "size-4",
+};
 
 export interface NumberFieldProps
   extends Omit<NumberFieldPrimitive.Root.Props, "render">, FieldOwnProps {
@@ -100,31 +124,18 @@ export function NumberField({
           </span>
         ) : null}
 
-        {/* Stacked, not side by side: two 16px halves of one control keep the
-            field the same height as every other control in the system. */}
-        <div className="flex shrink-0 flex-col border-l border-heyo-hairline">
-          <NumberFieldPrimitive.Increment
-            aria-label="Increase"
-            className={cn(
-              "flex flex-1 cursor-pointer items-center justify-center px-1.5",
-              "text-heyo-subtle transition-colors hover:bg-heyo-tint hover:text-heyo-default",
-              "border-b border-heyo-hairline",
-              "data-disabled:cursor-not-allowed data-disabled:text-heyo-inactive data-disabled:hover:bg-transparent",
-            )}
-          >
-            <ChevronUpIcon className="size-3" />
-          </NumberFieldPrimitive.Increment>
-          <NumberFieldPrimitive.Decrement
-            aria-label="Decrease"
-            className={cn(
-              "flex flex-1 cursor-pointer items-center justify-center px-1.5",
-              "text-heyo-subtle transition-colors hover:bg-heyo-tint hover:text-heyo-default",
-              "data-disabled:cursor-not-allowed data-disabled:text-heyo-inactive data-disabled:hover:bg-transparent",
-            )}
-          >
-            <ChevronDownIcon className="size-3" />
-          </NumberFieldPrimitive.Decrement>
-        </div>
+        <NumberFieldPrimitive.Decrement
+          aria-label="Decrease"
+          className={stepperClass}
+        >
+          <MinusIcon className={stepperIconSize[size]} strokeWidth={2} />
+        </NumberFieldPrimitive.Decrement>
+        <NumberFieldPrimitive.Increment
+          aria-label="Increase"
+          className={stepperClass}
+        >
+          <PlusIcon className={stepperIconSize[size]} strokeWidth={2} />
+        </NumberFieldPrimitive.Increment>
       </NumberFieldPrimitive.Group>
     </NumberFieldPrimitive.Root>
   );

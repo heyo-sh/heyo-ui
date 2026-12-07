@@ -32,12 +32,12 @@ export function AvatarGroupSection() {
       </Example>
 
       <Example label="size">
-        <Avatar.Group max={4}>
+        <Avatar.Group max={4} size="sm">
           {team.map((name) => (
             <Avatar key={name} size="sm" name={name} />
           ))}
         </Avatar.Group>
-        <Avatar.Group max={4}>
+        <Avatar.Group max={4} size="lg">
           {team.map((name) => (
             <Avatar key={name} size="lg" name={name} />
           ))}

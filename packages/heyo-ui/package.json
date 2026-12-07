@@ -48,6 +48,7 @@
     "build:types": "tsc -p tsconfig.build.json",
     "build:css": "bun scripts/build-css.ts",
     "typecheck": "tsc -p tsconfig.json",
+    "test": "bun test",
     "verify:install": "bun scripts/verify-install.ts"
   },
   "dependencies": {

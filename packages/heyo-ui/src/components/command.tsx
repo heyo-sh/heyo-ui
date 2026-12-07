@@ -224,8 +224,6 @@ export function Command({
           className={cn(
             "fixed inset-0 bg-heyo-scrim backdrop-blur-[1px]",
             zOverlay,
-            "transition-opacity duration-150 ease-heyo",
-            "data-starting-style:opacity-0 data-ending-style:opacity-0",
           )}
         />
         <DialogPrimitive.Popup
@@ -244,14 +242,16 @@ export function Command({
           // Not `top-1/2`: a palette anchored at the optical centre jumps
           // around as results come and go. Pinned near the top it grows
           // downward, into space the eye is already resting on.
+          //
+          // No open/close animation, on purpose. A palette is summoned with ⌘K
+          // dozens of times a day; any transition on it is latency the user
+          // feels every single time (Raycast and Linear don't animate theirs
+          // either). It should simply be there.
           className={cn(
             "fixed top-[12vh] left-1/2 -translate-x-1/2",
             zOverlay,
             "flex max-h-[min(30rem,70svh)] w-[calc(100vw-2rem)] max-w-xl flex-col overflow-hidden",
             "rounded-2xl bg-heyo-base text-heyo-default shadow-lg ring-1 ring-heyo-line outline-none",
-            "transition-[opacity,transform] duration-150 ease-heyo",
-            "data-starting-style:scale-[0.98] data-starting-style:opacity-0",
-            "data-ending-style:scale-[0.98] data-ending-style:opacity-0",
             className,
           )}
         >
@@ -370,16 +370,18 @@ export function Command({
                     <Kbd>↵</Kbd>
                     select
                   </span>
-                  <span className="ml-auto flex items-center gap-1.5">
-                    {shortcut ? (
+                  {/* Only when there *is* a shortcut — a trigger-only palette
+                      used to end its footer on a lonely "to toggle". */}
+                  {shortcut ? (
+                    <span className="ml-auto flex items-center gap-1.5">
                       <Kbd.Group>
                         {formatShortcut(shortcut, mac).map((key) => (
                           <Kbd key={key}>{key}</Kbd>
                         ))}
                       </Kbd.Group>
-                    ) : null}
-                    to toggle
-                  </span>
+                      to toggle
+                    </span>
+                  ) : null}
                 </>
               )}
             </div>

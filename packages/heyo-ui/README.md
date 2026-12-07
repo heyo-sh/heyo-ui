@@ -373,9 +373,11 @@ same 6px every other control uses. Omit them for the bare control.
 | `underline`      | Padded tabs that highlight on hover, indicator below a hairline                             |
 | `segmented`      | Pill inside a recessed track — the selected pill _is_ the indicator, so no `Tabs.Indicator` |
 
-`Tooltip` opens instantly and takes `side` (`top` / `right` / `bottom` / `left`),
-`align` and `arrow`. No provider needed — add `Tooltip.Provider` only if you
-want a shared delay.
+`Tooltip` takes `side` (`top` / `right` / `bottom` / `left`), `align`, `arrow`
+and `delay`. The first hover waits 400ms so a pointer sweeping across a toolbar
+doesn't strobe a tooltip under every button; after that, neighbouring tooltips
+open instantly and without animation, and keyboard focus never waits. No
+provider needed — add `Tooltip.Provider` only to change the delay app-wide.
 
 ### What floats over what
 
@@ -438,6 +440,11 @@ await toast.promise(deploy(), {
   error: "Deploy failed",
 });
 ```
+
+Collapsed, the stack is a deck three cards deep, every card the height of the
+front one; hover or focus fans it out. A toast can be swiped away toward the
+edge it lives on or the side it's pinned to — it follows the pointer 1:1 and
+leaves in the direction it was thrown.
 
 ## Confirmations
 

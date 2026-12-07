@@ -32,7 +32,9 @@ export function Checkbox({
       disabled={disabled}
       className={cn(
         "peer flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm",
-        "bg-heyo-control ring-1 ring-heyo-line",
+        // `edge`, not `line`: an empty box has nothing but its outline to be
+        // found by, and the ordinary hairline vanished on a dark page.
+        "bg-heyo-control ring-1 ring-heyo-edge",
         "transition-[background-color,box-shadow] duration-100 ease-heyo",
         "heyo-focus",
         "hover:not-data-[checked]:bg-heyo-tint",
@@ -40,6 +42,9 @@ export function Checkbox({
         // so a white tick would vanish.
         "data-[checked]:bg-heyo-brand data-[checked]:text-heyo-on-brand data-[checked]:ring-transparent",
         "data-[indeterminate]:bg-heyo-brand data-[indeterminate]:text-heyo-on-brand data-[indeterminate]:ring-transparent",
+        // One dimming step, here. The row around it greys its text instead of
+        // fading itself, so a labelled control isn't faded twice (0.6 × 0.5
+        // left the box at 30% — gone).
         "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
         className,
       )}
@@ -67,19 +72,29 @@ export function Checkbox({
       data-slot="checkbox-field"
       className={cn(
         "flex cursor-pointer items-start gap-2.5 select-none",
-        disabled && "cursor-not-allowed opacity-60",
+        disabled && "cursor-not-allowed",
         wrapperClassName,
       )}
     >
       <span className="flex h-5 items-center">{box}</span>
       <span className="flex min-w-0 flex-col gap-0.5">
         {label ? (
-          <span className="text-sm leading-5 font-medium text-heyo-default">
+          <span
+            className={cn(
+              "text-sm leading-5 font-medium text-heyo-default",
+              disabled && "text-heyo-inactive",
+            )}
+          >
             {label}
           </span>
         ) : null}
         {description ? (
-          <span className="text-xs leading-4 text-heyo-subtle">
+          <span
+            className={cn(
+              "text-xs leading-4 text-heyo-subtle",
+              disabled && "text-heyo-inactive",
+            )}
+          >
             {description}
           </span>
         ) : null}

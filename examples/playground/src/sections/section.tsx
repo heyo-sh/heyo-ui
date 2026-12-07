@@ -21,32 +21,47 @@ export interface SectionProps {
 /**
  * One component, one section. The sidebar links to `#${slugify(title)}`, so
  * the title is the only place the name is written by hand.
+ *
+ * The demos sit in one framed panel, a hairline between each: the frame is
+ * what makes "this is the component" and "this is the page about it" two
+ * different things at a glance. No fill of its own — the components render on
+ * the canvas they were designed for.
  */
 export function Section({ title, description, children }: SectionProps) {
+  const id = slugify(title);
   return (
     <section
-      id={slugify(title)}
+      id={id}
       data-slot="playground-section"
-      className="flex scroll-mt-16 flex-col gap-4"
+      aria-labelledby={`${id}-title`}
+      className="flex scroll-mt-20 flex-col gap-4"
     >
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-3">
-          <span className="flex items-center gap-2">
-            {/* The glyph the sidebar and the palette use for this component. */}
-            <span className="flex size-4 shrink-0 text-heyo-subtle">
-              {renderIcon(sectionIcons[title], "size-full")}
-            </span>
-            <Heading level={4}>{title}</Heading>
+      <header className="flex flex-col gap-1.5">
+        <div className="group/title flex items-center gap-2.5">
+          {/* The glyph the sidebar and the palette use for this component. */}
+          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-heyo-base text-heyo-subtle shadow-xs ring-1 ring-heyo-hairline">
+            {renderIcon(sectionIcons[title], "size-3.5")}
           </span>
-          <div className="h-px flex-1 bg-heyo-hairline" />
+          <Heading level={3} id={`${id}-title`}>
+            {title}
+          </Heading>
+          <a
+            href={`#${id}`}
+            aria-label={`Link to ${title}`}
+            className="rounded-sm px-0.5 text-sm text-heyo-inactive opacity-0 transition-opacity duration-100 group-hover/title:opacity-100 hover:text-heyo-subtle focus-visible:opacity-100 heyo-focus"
+          >
+            #
+          </a>
         </div>
         {description ? (
-          <Text size="sm" tone="subtle">
+          <Text size="sm" tone="subtle" className="max-w-[68ch] text-pretty">
             {description}
           </Text>
         ) : null}
+      </header>
+      <div className="flex min-w-0 flex-col divide-y divide-heyo-hairline rounded-xl ring-1 ring-heyo-hairline">
+        {children}
       </div>
-      <div className="flex flex-col gap-5">{children}</div>
     </section>
   );
 }
@@ -62,7 +77,7 @@ export interface ExampleProps {
 /** A labelled row inside a section: one prop, every value it takes. */
 export function Example({ label, className, children }: ExampleProps) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-3 px-5 py-4">
       <Text as="span" size="xs" tone="subtle" mono>
         {label}
       </Text>

@@ -83,7 +83,7 @@ export function Pagination({
       </Button>
 
       {compact ? (
-        <span className="px-2 text-sm tabular-nums text-heyo-subtle">
+        <span className="px-2 text-sm whitespace-nowrap tabular-nums text-heyo-subtle">
           {page} / {pageCount}
         </span>
       ) : (
@@ -100,11 +100,12 @@ export function Pagination({
             <Button
               key={entry}
               size="sm"
-              shape="square"
               variant={entry === page ? "secondary" : "ghost"}
               aria-label={`Page ${entry}`}
               aria-current={entry === page ? "page" : undefined}
-              className="tabular-nums"
+              // Square while it fits, wider once it doesn't: page 1284 in a
+              // 26px box spills over its neighbours.
+              className="min-w-6.5 px-1 tabular-nums"
               onClick={() => onPageChange(entry)}
             >
               {entry}

@@ -95,6 +95,23 @@ function SidebarProvider({
   const isMobile = useMediaQuery(mobileBreakpoint);
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const [openMobile, setOpenMobile] = useState(false);
+  /**
+   * Set for the one render where the shortcut toggled the sidebar. A keyboard
+   * shortcut is pressed dozens of times a day, and a 200ms width animation on
+   * every press is latency you feel each time — so from the keyboard it
+   * snaps, and only a click (an occasional, spatial action) animates.
+   */
+  const [instant, setInstant] = useState(false);
+
+  useEffect(() => {
+    if (!instant) return;
+    // Two frames: the first commits the snapped layout, the second hands the
+    // duration back before anyone can click.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setInstant(false));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [instant]);
 
   const open = openProp ?? uncontrolledOpen;
 
@@ -117,6 +134,7 @@ function SidebarProvider({
       if (event.key.toLowerCase() !== shortcut) return;
       if (!event.metaKey && !event.ctrlKey) return;
       event.preventDefault();
+      setInstant(true);
       toggle();
     }
     window.addEventListener("keydown", onKeyDown);
@@ -148,6 +166,7 @@ function SidebarProvider({
           {
             "--heyo-sidebar-width": width,
             "--heyo-sidebar-width-icon": widthIcon,
+            ...(instant ? { "--heyo-sidebar-duration": "0ms" } : null),
             ...style,
           } as CSSProperties
         }
@@ -610,8 +629,11 @@ SidebarMenuBadge.heyoSidebarTrailing = true;
 
 type SidebarMeterTone = "neutral" | "brand" | "success" | "warning" | "danger";
 
+// `heyo-subtle` is a text-only token, so the neutral tone reads the same grey
+// through its variable — as a background or stroke utility it generated no
+// class and the default meter drew nothing (see Meter).
 const meterFill: Record<SidebarMeterTone, string> = {
-  neutral: "bg-heyo-subtle",
+  neutral: "bg-(--text-color-heyo-subtle)",
   brand: "bg-heyo-brand",
   success: "bg-heyo-success",
   warning: "bg-heyo-warning",
@@ -619,7 +641,7 @@ const meterFill: Record<SidebarMeterTone, string> = {
 };
 
 const meterStroke: Record<SidebarMeterTone, string> = {
-  neutral: "stroke-heyo-subtle",
+  neutral: "stroke-(--text-color-heyo-subtle)",
   brand: "stroke-heyo-brand",
   success: "stroke-heyo-success",
   warning: "stroke-heyo-warning",

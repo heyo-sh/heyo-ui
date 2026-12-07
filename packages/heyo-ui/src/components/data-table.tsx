@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { ColumnsIcon, SearchIcon, XIcon } from "../lib/icons";
 import { useSelection } from "../lib/use-selection";
@@ -12,6 +12,9 @@ import { Empty } from "./empty";
 import { Input } from "./input";
 import { Skeleton } from "./skeleton";
 import { Table } from "./table";
+
+/** Counts in the toolbar: `1,284`, not `1284`, in whatever locale the page is. */
+const count = new Intl.NumberFormat();
 
 export interface DataTableColumn<Row> {
   /** Stable key. Also what `sort` reports and what the column toggle stores. */
@@ -69,6 +72,11 @@ export interface DataTableProps<Row> {
 
   /** Skeleton rows instead of data. */
   loading?: boolean;
+  /**
+   * How many skeleton rows to draw. Defaults to however many rows the table
+   * was showing before it started loading (5 on the very first load), so a
+   * refetch doesn't change the table's height under the reader.
+   */
   loadingRows?: number;
   /** Shown when there are no rows at all. */
   empty?: ReactNode;
@@ -119,7 +127,7 @@ export function DataTable<Row>({
   title,
   description,
   loading,
-  loadingRows = 5,
+  loadingRows,
   empty,
   emptyFiltered,
   onRowClick,
@@ -210,6 +218,33 @@ export function DataTable<Row>({
     searchable || toolbar || showColumnToggle || (selectable && bulkActions),
   );
   const isEmpty = !loading && sorted.length === 0;
+
+  // The row count the skeleton stands in for. A refetch of a three-row page
+  // that drew five placeholder rows made everything below the table jump up
+  // two rows the moment the data landed.
+  const lastRowCount = useRef(5);
+  // Same for the columns: an auto-layout table sizes columns from their
+  // content, and skeleton bars are percentages of whatever width they're
+  // given — so while loading only the headers set the widths, and every
+  // column slid sideways when the data landed. Remember the widths the data
+  // last produced and hold them while it's being fetched again.
+  const root = useRef<HTMLDivElement>(null);
+  const columnWidths = useRef<number[] | null>(null);
+  useEffect(() => {
+    if (loading || sorted.length === 0) return;
+    lastRowCount.current = sorted.length;
+    const headers = root.current?.querySelectorAll("thead tr:first-child th");
+    if (headers?.length) {
+      columnWidths.current = [...headers].map(
+        (header) => header.getBoundingClientRect().width,
+      );
+    }
+  });
+  const skeletonRows = loadingRows ?? lastRowCount.current;
+  const heldWidths =
+    loading && columnWidths.current?.length === columnCount
+      ? columnWidths.current
+      : null;
   const bulk = selectable && selection.count > 0;
 
   function toggleSort(id: string) {
@@ -224,6 +259,7 @@ export function DataTable<Row>({
 
   return (
     <div
+      ref={root}
       data-slot="data-table"
       className={cn(
         // One card: the chrome, the rows and the footer are one control.
@@ -259,7 +295,7 @@ export function DataTable<Row>({
                you tick a box. */
             <>
               <Badge variant="contrast" size="base">
-                {selection.count}
+                {count.format(selection.count)}
               </Badge>
               <span className="text-sm font-medium text-heyo-strong">
                 selected
@@ -291,13 +327,15 @@ export function DataTable<Row>({
                     }
                     onQueryChange?.(event.target.value);
                   }}
-                  className="w-56"
+                  // Shrinks before it pushes the toolbar actions off a narrow
+                  // card.
+                  className="w-56 min-w-0 shrink"
                 />
               ) : null}
 
               {query.trim() && !loading ? (
-                <span className="text-xs tabular-nums text-heyo-subtle">
-                  {sorted.length} of {rows.length}
+                <span className="shrink-0 text-xs whitespace-nowrap tabular-nums text-heyo-subtle">
+                  {count.format(sorted.length)} of {count.format(rows.length)}
                 </span>
               ) : null}
 
@@ -349,6 +387,13 @@ export function DataTable<Row>({
         stickyHeader={stickyHeader}
         maxHeight={maxHeight}
       >
+        {heldWidths ? (
+          <colgroup>
+            {heldWidths.map((width, index) => (
+              <col key={index} style={{ width }} />
+            ))}
+          </colgroup>
+        ) : null}
         <Table.Head>
           <Table.Row>
             {selectable ? (
@@ -392,7 +437,7 @@ export function DataTable<Row>({
 
         <Table.Body>
           {loading
-            ? Array.from({ length: loadingRows }, (_, index) => (
+            ? Array.from({ length: skeletonRows }, (_, index) => (
                 <Table.Row key={index}>
                   {Array.from({ length: columnCount }, (_, cell) => (
                     <Table.Cell key={cell}>

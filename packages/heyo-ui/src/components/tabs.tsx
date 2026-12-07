@@ -159,7 +159,10 @@ function TabsIndicator({ className, ...props }: TabsPrimitive.Indicator.Props) {
       data-slot="tabs-indicator"
       className={cn(
         "absolute left-0 w-(--active-tab-width) translate-x-(--active-tab-left)",
-        "transition-all duration-200 ease-heyo motion-reduce:transition-none",
+        // Named properties, not `all`: the slide is `translate` and `width`,
+        // the first-paint reveal is `opacity` and `scale`. Nothing else here
+        // should ever be caught mid-transition (a theme flip, say).
+        "transition-[translate,width,opacity,scale] duration-200 ease-heyo motion-reduce:transition-none",
         // Base UI marks the first paint before geometry is known — fade in
         // rather than flashing the pill at the wrong position.
         "data-[rendered=false]:scale-90 data-[rendered=false]:opacity-0",

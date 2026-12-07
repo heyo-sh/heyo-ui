@@ -143,6 +143,7 @@ function TimelineItem({
             aria-hidden
             className={cn(
               "absolute inset-0 animate-ping rounded-full opacity-40",
+              "motion-reduce:hidden",
               dotTone[tone],
             )}
           />
