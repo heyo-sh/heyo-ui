@@ -34,6 +34,7 @@ The workspace contains:
 ```bash
 bun run lint
 bun run typecheck
+bun run test       # unit tests, including the design-token check
 bun run build
 bun run verify     # packs the tarball and installs it into a throwaway project
 bun run smoke      # server-renders the whole playground
