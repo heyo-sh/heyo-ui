@@ -22,12 +22,49 @@ export interface AvatarProps extends AvatarPrimitive.Root.Props {
   name?: string;
 }
 
-/** Derives at most two initials, skipping the noise words in between. */
+const graphemes =
+  typeof Intl !== "undefined" && "Segmenter" in Intl
+    ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
+    : null;
+
+/**
+ * Splits into user-perceived characters. `"👩🏽‍💻"[0]` is half a surrogate pair
+ * and renders as `�`; a grapheme is the whole person.
+ */
+function splitGraphemes(text: string): string[] {
+  if (graphemes)
+    return [...graphemes.segment(text)].map((part) => part.segment);
+  return Array.from(text);
+}
+
+/** Generational and academic suffixes — "… Montgomery III" is an M, not an I. */
+const SUFFIXES = new Set(["jr", "sr", "ii", "iii", "iv", "phd", "md", "esq"]);
+
+const LETTER = /[\p{L}\p{N}]/u;
+
+/**
+ * At most two initials: first and last word, skipping suffixes and anything
+ * with no letters in it (a leading emoji, a stray dash). A name made only of
+ * an emoji gets the emoji.
+ */
 function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "";
-  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
-  return (parts[0]![0]! + parts[parts.length - 1]![0]!).toUpperCase();
+  const words = name
+    .trim()
+    .split(/\s+/)
+    .filter(
+      (word) =>
+        LETTER.test(word) &&
+        !SUFFIXES.has(word.replace(/[.,]/g, "").toLowerCase()),
+    )
+    .map((word) => splitGraphemes(word).filter((char) => LETTER.test(char)));
+
+  if (words.length === 0) return splitGraphemes(name.trim())[0] ?? "";
+
+  const initials =
+    words.length === 1
+      ? words[0]!.slice(0, 2).join("")
+      : words[0]![0]! + words[words.length - 1]![0]!;
+  return initials.toLocaleUpperCase();
 }
 
 export function Avatar({
@@ -73,12 +110,42 @@ export function Avatar({
 export interface AvatarGroupProps extends ComponentProps<"div"> {
   /** Beyond this many, the rest collapse into a `+N` chip. */
   max?: number;
+  /** Match it to the avatars: sizes the `+N` chip and the overlap. @default "base" */
+  size?: keyof typeof sizes;
 }
+
+/** Same height as an avatar, but free to grow sideways for `+1.3K`. */
+const chipSizes: Record<keyof typeof sizes, string> = {
+  xs: "h-5 min-w-5 text-[10px]",
+  sm: "h-6 min-w-6 text-[11px]",
+  base: "h-8 min-w-8 text-xs",
+  lg: "h-10 min-w-10 text-sm",
+  xl: "h-12 min-w-12 text-base",
+};
+
+/**
+ * How far each avatar tucks under the previous one: about a sixth of its
+ * width. A fixed 6px was a quarter of a 24px avatar and covered the second
+ * initial of every one in the stack.
+ */
+const overlap: Record<keyof typeof sizes, string> = {
+  xs: "[&>*]:-ml-0.5",
+  sm: "[&>*]:-ml-1",
+  base: "[&>*]:-ml-1.5",
+  lg: "[&>*]:-ml-2",
+  xl: "[&>*]:-ml-2.5",
+};
+
+const compact = new Intl.NumberFormat(undefined, {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
 
 /** Overlapping stack of avatars, newest first. */
 export function AvatarGroup({
   className,
   max,
+  size = "base",
   children,
   ...props
 }: AvatarGroupProps) {
@@ -92,7 +159,8 @@ export function AvatarGroup({
       className={cn(
         "flex items-center",
         // Ring in the page colour cuts a clean gap between overlapping avatars.
-        "[&>*]:-ml-1.5 [&>*]:ring-2 [&>*]:ring-heyo-canvas [&>*:first-child]:ml-0",
+        overlap[size],
+        "[&>*]:ring-2 [&>*]:ring-heyo-canvas [&>*:first-child]:ml-0",
         className,
       )}
       {...props}
@@ -101,11 +169,13 @@ export function AvatarGroup({
       {overflow > 0 ? (
         <span
           className={cn(
-            "inline-flex size-8 shrink-0 items-center justify-center rounded-xs",
-            "bg-heyo-fill text-xs font-medium text-heyo-subtle select-none",
+            "inline-flex shrink-0 items-center justify-center rounded-xs px-1",
+            "bg-heyo-fill font-medium tabular-nums text-heyo-subtle select-none",
+            chipSizes[size],
           )}
         >
-          +{overflow}
+          <span aria-hidden>+{compact.format(overflow)}</span>
+          <span className="sr-only">{overflow} more</span>
         </span>
       ) : null}
     </div>

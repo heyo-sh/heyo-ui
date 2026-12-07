@@ -7,7 +7,10 @@ import { cn } from "../lib/cn";
 type Tone = "neutral" | "brand" | "success" | "warning" | "danger";
 
 const toneFill: Record<Tone, string> = {
-  neutral: "bg-heyo-subtle",
+  // `heyo-subtle` is a *text* token; as a background utility it generated no
+  // class at all, so the default tone drew an empty track. Read the same grey
+  // through its variable instead.
+  neutral: "bg-(--text-color-heyo-subtle)",
   brand: "bg-heyo-brand",
   success: "bg-heyo-success",
   warning: "bg-heyo-warning",

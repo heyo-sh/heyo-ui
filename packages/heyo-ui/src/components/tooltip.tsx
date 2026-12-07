@@ -9,20 +9,37 @@ export type TooltipSide = "top" | "right" | "bottom" | "left";
 export type TooltipAlign = "start" | "center" | "end";
 
 /**
- * Base UI keeps hover delays on the provider, not the tooltip. Mirroring that
- * value in our own context lets a bare `<Tooltip>` open instantly with no setup
- * while still honouring an app-level `<Tooltip.Provider delay={…}>`.
+ * The delays an app-level `<Tooltip.Provider>` asked for, or `null` when there
+ * isn't one. Each tooltip passes them straight to its trigger, so a bare
+ * `<Tooltip>` still works with no setup.
+ *
+ * It deliberately does *not* wrap every tooltip in a Provider of its own: that
+ * gave each one a private delay group, which quietly broke the one thing a
+ * Provider is for — once a tooltip in a toolbar is showing, its neighbours
+ * open instantly instead of making you wait out the delay again.
  */
-const DelayContext = createContext<{ delay: number; closeDelay: number }>({
-  delay: 0,
-  closeDelay: 0,
-});
+const DelayContext = createContext<{
+  delay: number;
+  closeDelay: number;
+} | null>(null);
 
 export interface TooltipProviderProps extends TooltipPrimitive.Provider.Props {}
 
+/**
+ * The hover delay before the *first* tooltip opens.
+ *
+ * Long enough that sweeping the pointer across a toolbar doesn't strobe a
+ * tooltip under every button it passes; short enough that a deliberate hover
+ * is answered before it feels like waiting. Once one is open, its neighbours
+ * open instantly and without animation (Base UI's delay group plus
+ * `data-instant`), so reading along a toolbar costs the delay once. Keyboard
+ * focus never waits.
+ */
+const DEFAULT_DELAY = 400;
+
 /** Optional. Sets shared open/close delays for every tooltip beneath it. */
 function TooltipProvider({
-  delay = 0,
+  delay = DEFAULT_DELAY,
   closeDelay = 0,
   children,
   ...props
@@ -47,7 +64,7 @@ export interface TooltipProps extends TooltipPrimitive.Root.Props {
   align?: TooltipAlign;
   sideOffset?: number;
   alignOffset?: number;
-  /** Open delay in ms. Instant by default. */
+  /** Hover delay in ms before the first tooltip opens. @default 400 */
   delay?: number;
   closeDelay?: number;
   /** Little pointer aimed at the trigger. */
@@ -57,7 +74,8 @@ export interface TooltipProps extends TooltipPrimitive.Root.Props {
 }
 
 /**
- * A hover/focus hint. Opens immediately — no provider required.
+ * A hover/focus hint. No provider required. Waits a beat on the first hover,
+ * then opens instantly for its neighbours; keyboard focus opens it at once.
  *
  * ```tsx
  * <Tooltip content="Redeploy" side="right">
@@ -81,54 +99,53 @@ function TooltipRoot({
   const inherited = useContext(DelayContext);
 
   return (
-    <TooltipPrimitive.Provider
-      delay={delay ?? inherited.delay}
-      closeDelay={closeDelay ?? inherited.closeDelay}
-    >
-      <TooltipPrimitive.Root {...props}>
-        <TooltipPrimitive.Trigger render={children as never} />
-        <TooltipPrimitive.Portal>
-          <TooltipPrimitive.Positioner
-            side={side}
-            align={align}
-            sideOffset={sideOffset}
-            alignOffset={alignOffset}
-            // On the positioner, and the highest layer there is: a tooltip
-            // explains whatever is on top, so nothing may cover it — not a
-            // dialog it was opened from, not the menu it is anchored inside.
-            // (The popup below is inside the positioner's stacking context,
-            // so a z-index there would only order it against its siblings.)
-            className={zTooltip}
+    <TooltipPrimitive.Root {...props}>
+      <TooltipPrimitive.Trigger
+        delay={delay ?? inherited?.delay ?? DEFAULT_DELAY}
+        closeDelay={closeDelay ?? inherited?.closeDelay ?? 0}
+        render={children as never}
+      />
+      <TooltipPrimitive.Portal>
+        <TooltipPrimitive.Positioner
+          side={side}
+          align={align}
+          sideOffset={sideOffset}
+          alignOffset={alignOffset}
+          // On the positioner, and the highest layer there is: a tooltip
+          // explains whatever is on top, so nothing may cover it — not a
+          // dialog it was opened from, not the menu it is anchored inside.
+          // (The popup below is inside the positioner's stacking context,
+          // so a z-index there would only order it against its siblings.)
+          className={zTooltip}
+        >
+          <TooltipPrimitive.Popup
+            data-slot="tooltip"
+            className={cn(
+              "max-w-64 origin-(--transform-origin) rounded-md px-2 py-1",
+              "bg-heyo-contrast text-xs leading-4 text-heyo-inverse",
+              "shadow-md select-none",
+              popupMotion,
+              className,
+            )}
           >
-            <TooltipPrimitive.Popup
-              data-slot="tooltip"
-              className={cn(
-                "max-w-64 origin-(--transform-origin) rounded-md px-2 py-1",
-                "bg-heyo-contrast text-xs leading-4 text-heyo-inverse",
-                "shadow-md select-none",
-                popupMotion,
-                className,
-              )}
-            >
-              {arrow ? (
-                <TooltipPrimitive.Arrow className="data-[side=bottom]:-top-[7px] data-[side=bottom]:rotate-180 data-[side=left]:-right-[11px] data-[side=left]:-rotate-90 data-[side=right]:-left-[11px] data-[side=right]:rotate-90 data-[side=top]:-bottom-[7px]">
-                  <svg
-                    width="10"
-                    height="8"
-                    viewBox="0 0 10 8"
-                    aria-hidden
-                    className="fill-heyo-contrast"
-                  >
-                    <path d="M5 8 0 0h10L5 8Z" />
-                  </svg>
-                </TooltipPrimitive.Arrow>
-              ) : null}
-              {content}
-            </TooltipPrimitive.Popup>
-          </TooltipPrimitive.Positioner>
-        </TooltipPrimitive.Portal>
-      </TooltipPrimitive.Root>
-    </TooltipPrimitive.Provider>
+            {arrow ? (
+              <TooltipPrimitive.Arrow className="data-[side=bottom]:-top-[7px] data-[side=bottom]:rotate-180 data-[side=left]:-right-[11px] data-[side=left]:-rotate-90 data-[side=right]:-left-[11px] data-[side=right]:rotate-90 data-[side=top]:-bottom-[7px]">
+                <svg
+                  width="10"
+                  height="8"
+                  viewBox="0 0 10 8"
+                  aria-hidden
+                  className="fill-heyo-contrast"
+                >
+                  <path d="M5 8 0 0h10L5 8Z" />
+                </svg>
+              </TooltipPrimitive.Arrow>
+            ) : null}
+            {content}
+          </TooltipPrimitive.Popup>
+        </TooltipPrimitive.Positioner>
+      </TooltipPrimitive.Portal>
+    </TooltipPrimitive.Root>
   );
 }
 

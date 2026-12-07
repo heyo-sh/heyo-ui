@@ -74,9 +74,11 @@ export function Text({
   );
 }
 
+// Tracking comes with the size (see the type scale in theme.css), so the
+// large levels tighten on their own and the uppercase one opens up.
 const headingSizes = {
-  1: "text-2xl font-semibold tracking-tight",
-  2: "text-xl font-semibold tracking-tight",
+  1: "text-2xl font-semibold",
+  2: "text-xl font-semibold",
   3: "text-lg font-medium",
   4: "text-base font-medium",
   5: "text-sm font-medium",
@@ -92,7 +94,13 @@ export function Heading({ level = 2, className, ...props }: HeadingProps) {
   return (
     <Component
       data-slot="heading"
-      className={cn("m-0 text-heyo-strong", headingSizes[level], className)}
+      // `text-balance`: a two-line heading splits into two even lines instead
+      // of one full line and a lonely last word.
+      className={cn(
+        "m-0 text-balance text-heyo-strong",
+        headingSizes[level],
+        className,
+      )}
       {...props}
     />
   );

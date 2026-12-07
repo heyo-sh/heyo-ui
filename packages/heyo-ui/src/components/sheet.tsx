@@ -145,7 +145,8 @@ function SheetContent({
             "fixed inset-0 bg-heyo-scrim backdrop-blur-[1px]",
             zOverlay,
             "transition-opacity duration-200 ease-heyo",
-            "data-starting-style:opacity-0 data-ending-style:opacity-0",
+            "data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-150",
+            "motion-reduce:transition-none",
           )}
         />
       ) : null}
@@ -157,8 +158,14 @@ function SheetContent({
           "fixed flex flex-col overflow-hidden",
           zOverlay,
           "bg-heyo-base text-heyo-default outline-none",
-          "transition-[opacity,transform] duration-250 ease-heyo motion-reduce:transition-none",
+          // `translate`, not `transform`: Tailwind v4's `translate-*` writes the
+          // standalone property, so with `transform` in the list the sheet
+          // never actually slid — it faded in where it stood.
+          "transition-[opacity,translate] duration-250 ease-heyo",
+          "data-ending-style:duration-200",
           "data-starting-style:opacity-0 data-ending-style:opacity-0",
+          // Reduced motion: keep the fade, drop the travel.
+          "motion-reduce:transition-opacity motion-reduce:data-starting-style:translate-0 motion-reduce:data-ending-style:translate-0",
           variant === "flush"
             ? // No radius: it is flush with the viewport edge, and a rounded
               // corner against a screen edge always looks like a mistake.

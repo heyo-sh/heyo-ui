@@ -16,7 +16,11 @@ export const buttonVariants = cva(
     "group/button relative inline-flex shrink-0 select-none items-center justify-center",
     // Normal weight: a button label is content, not the name of a surface.
     "font-normal whitespace-nowrap",
-    "cursor-pointer transition-[background-color,box-shadow,color,opacity] duration-100 ease-heyo",
+    "cursor-pointer transition-[background-color,box-shadow,color,opacity,scale] duration-100 ease-heyo",
+    // Press feedback: the button gives a little under the pointer, so the
+    // interface visibly hears the click before anything else happens. Subtle
+    // on purpose, and dropped entirely for reduced motion.
+    "motion-safe:active:scale-[0.97]",
     "heyo-focus",
     "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
     "data-[loading]:cursor-progress",
@@ -41,7 +45,8 @@ export const buttonVariants = cva(
         // confirm stays quiet until it matters.
         "destructive-secondary":
           "bg-heyo-control text-heyo-danger shadow-xs ring-1 ring-heyo-line hover:bg-heyo-danger-tint",
-        link: "bg-transparent text-heyo-link underline-offset-2 hover:underline",
+        // A link is text, not an object — it doesn't get pushed.
+        link: "bg-transparent text-heyo-link underline-offset-2 hover:underline motion-safe:active:scale-100",
       },
       size: {
         xs: "h-5 gap-1 rounded-sm px-1.5 text-xs [&_svg]:size-3",
@@ -52,7 +57,9 @@ export const buttonVariants = cva(
       shape: {
         default: "w-max",
         square: "p-0",
-        block: "w-full",
+        // 3% of a full-width button is a dozen pixels of lurch; keep the
+        // same felt amount.
+        block: "w-full motion-safe:active:scale-[0.99]",
       },
     },
     compoundVariants: [
@@ -158,6 +165,9 @@ export function ButtonGroup({
               "[&>*:not(:first-child)]:-mt-px",
             ],
         "[&>*]:relative [&>*:hover]:z-10 [&>*:focus-visible]:z-10",
+        // Welded buttons don't shrink on press — one would pull away from its
+        // neighbours and open a gap in the seam.
+        "[&>*:active]:scale-100!",
         className,
       )}
       {...props}

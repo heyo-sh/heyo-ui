@@ -38,6 +38,11 @@ export interface StatProps extends Omit<ComponentProps<"div">, "title"> {
  * contrast — a stat where the label competes with the number is a stat nobody
  * reads at a glance.
  */
+/** `12.4`, never `0.30000000000000004`. */
+const deltaFormat = new Intl.NumberFormat(undefined, {
+  maximumFractionDigits: 2,
+});
+
 export function Stat({
   className,
   label,
@@ -96,9 +101,15 @@ export function Stat({
             )}
           >
             {/* A triangle, not an arrow: at 12px an arrowhead turns to mush,
-                and the sign is already carrying the meaning. */}
-            <span aria-hidden>{flat ? "–" : rising ? "▲" : "▼"}</span>
-            {Math.abs(delta)}
+                and the sign is already carrying the meaning. No glyph at all
+                when flat — a dash in front of a 0 reads as "minus zero". */}
+            {flat ? null : <span aria-hidden>{rising ? "▲" : "▼"}</span>}
+            {/* The triangle is decoration to a screen reader, so the
+                direction has to be said in words. */}
+            <span className="sr-only">
+              {flat ? "No change, " : rising ? "Up " : "Down "}
+            </span>
+            {deltaFormat.format(Math.abs(delta))}
             {deltaUnit}
           </span>
         ) : null}

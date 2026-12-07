@@ -11,6 +11,7 @@ import {
 import { cn } from "../lib/cn";
 import { renderIcon, type IconLike } from "../lib/icon-slot";
 import { FileIcon, UploadIcon, XIcon } from "../lib/icons";
+import { MiddleTruncate } from "../lib/middle-truncate";
 import { Meter } from "./meter";
 import { Spinner } from "./spinner";
 
@@ -47,15 +48,18 @@ export interface FileUploadProps extends Omit<
 }
 
 export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
+  if (!Number.isFinite(bytes) || bytes < 0) return "—";
+  if (bytes < 1024) return `${Math.round(bytes)} B`;
   const units = ["kB", "MB", "GB", "TB"];
   let value = bytes / 1024;
   let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
+  // Compare the *rounded* value, or 1,048,500 bytes prints as "1024 kB"
+  // instead of rolling over to "1.0 MB".
+  while (Math.round(value) >= 1024 && unit < units.length - 1) {
     value /= 1024;
     unit += 1;
   }
-  return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
+  return `${value < 9.95 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
 }
 
 /**
@@ -208,9 +212,12 @@ function FileUploadItem({
 
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex min-w-0 items-baseline gap-2">
-          <span className="min-w-0 flex-1 truncate text-sm text-heyo-default">
-            {file.name}
-          </span>
+          {/* Cut in the middle: uploads tell themselves apart at the end of
+              the name — the version, the extension. */}
+          <MiddleTruncate
+            text={file.name}
+            className="flex-1 text-sm text-heyo-default"
+          />
           <span className="shrink-0 text-xs tabular-nums text-heyo-subtle">
             {formatBytes(file.size)}
           </span>

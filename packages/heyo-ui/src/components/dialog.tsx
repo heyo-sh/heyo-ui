@@ -92,7 +92,8 @@ function DialogContent({
           "fixed inset-0 bg-heyo-scrim backdrop-blur-[1px]",
           zOverlay,
           "transition-opacity duration-150 ease-heyo",
-          "data-starting-style:opacity-0 data-ending-style:opacity-0",
+          "data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100",
+          "motion-reduce:transition-none",
         )}
       />
       <DialogPrimitive.Popup
@@ -102,9 +103,13 @@ function DialogContent({
           zOverlay,
           "flex max-h-[85svh] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl",
           "bg-heyo-base text-heyo-default shadow-lg ring-1 ring-heyo-line outline-none",
-          "transition-[opacity,transform] duration-150 ease-heyo",
+          // `scale`, not `transform`: Tailwind v4 writes the standalone
+          // property. Centred, not origin-aware — a modal belongs to the
+          // viewport, not to the button that opened it.
+          "transition-[opacity,scale] duration-150 ease-heyo",
           "data-starting-style:scale-[0.98] data-starting-style:opacity-0",
-          "data-ending-style:scale-[0.98] data-ending-style:opacity-0",
+          "data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-100",
+          "motion-reduce:transition-none",
           widths[size],
           className,
         )}

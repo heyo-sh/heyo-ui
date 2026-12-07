@@ -58,7 +58,9 @@ const dotColor: Record<string, string> = {
   success: "bg-heyo-success",
   warning: "bg-heyo-warning",
   danger: "bg-heyo-danger",
-  contrast: "bg-heyo-inverse",
+  // Whatever sits on the inverse fill. (`inverse` is a text-only token, so
+  // as a background it generated nothing and this dot was invisible.)
+  contrast: "bg-heyo-on-brand",
 };
 
 export function Badge({

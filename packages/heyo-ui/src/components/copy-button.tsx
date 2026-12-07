@@ -87,7 +87,24 @@ export function CopyButton({
       className={cn(copied && "text-heyo-success", className)}
       {...props}
     >
-      {children ? (copied ? "Copied" : children) : null}
+      {children ? (
+        // Both labels share one grid cell and the hidden one keeps its room,
+        // so the button is as wide as the longer of the two and never
+        // changes width — swapping the text resized it, and everything
+        // beside it jumped when the tick timed out.
+        <span className="grid">
+          <span
+            className={cn("col-start-1 row-start-1", copied && "invisible")}
+          >
+            {children}
+          </span>
+          <span
+            className={cn("col-start-1 row-start-1", !copied && "invisible")}
+          >
+            Copied
+          </span>
+        </span>
+      ) : null}
     </Button>
   );
 }

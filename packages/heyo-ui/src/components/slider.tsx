@@ -38,7 +38,13 @@ export function Slider({
       data-slot="slider"
       value={value}
       defaultValue={defaultValue}
-      className={cn("flex w-full min-w-0 flex-col gap-2", className)}
+      className={cn(
+        "flex w-full min-w-0 flex-col gap-2",
+        // Disabled dims the whole control as one. A half-transparent thumb on
+        // its own let the track show straight through it.
+        "data-[disabled]:opacity-50",
+        className,
+      )}
       {...props}
     >
       {label || showValue ? (
@@ -56,17 +62,25 @@ export function Slider({
         </div>
       ) : null}
 
-      <SliderPrimitive.Control className="flex h-4 w-full touch-none items-center select-none">
+      <SliderPrimitive.Control className="flex h-4 w-full touch-none items-center select-none data-[disabled]:cursor-not-allowed">
         <SliderPrimitive.Track className="h-1.5 w-full rounded-full bg-heyo-fill">
           <SliderPrimitive.Indicator className="h-full rounded-full bg-heyo-brand" />
           {Array.from({ length: thumbCount }, (_, index) => (
             <SliderPrimitive.Thumb
               key={index}
               className={cn(
-                "size-4 rounded-full bg-heyo-control shadow-sm ring-1 ring-heyo-line",
-                "cursor-grab transition-[box-shadow] active:cursor-grabbing",
+                // The raised-knob colour the switch uses: white on light, light grey on
+                // dark — a dark knob on the white dark-mode track read as a hole.
+                "size-4 rounded-full bg-heyo-thumb shadow-sm ring-1 ring-heyo-edge",
+                "cursor-grab active:cursor-grabbing",
+                // A soft halo while it's under the pointer or in hand — the
+                // target reads bigger than its 16px, and the grab is felt.
+                // Shadow and colour only: nothing here moves the thumb.
+                "transition-[box-shadow] duration-150 ease-heyo",
+                "hover:shadow-[0_0_0_4px_var(--color-heyo-brand-tint),var(--shadow-sm)]",
+                "data-[dragging]:shadow-[0_0_0_5px_var(--color-heyo-brand-tint),var(--shadow-sm)]",
                 "heyo-focus",
-                "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
+                "data-[disabled]:pointer-events-none",
               )}
             />
           ))}

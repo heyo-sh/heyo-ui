@@ -49,11 +49,24 @@ export const popupSurface = [
   "outline-none",
 ];
 
-/** Enter/exit motion: a 4px rise and a hair of scale. Nothing bouncy. */
+/**
+ * Enter/exit motion: a hair of scale from the trigger, and a fade. Nothing
+ * bouncy.
+ *
+ * - `scale`, not `transform`, in the property list: Tailwind v4's `scale-*`
+ *   writes the standalone `scale` property, so transitioning `transform` left
+ *   the scale to snap while only the opacity moved.
+ * - Exit is quicker than entry. Opening is the user asking; closing is the
+ *   system getting out of the way.
+ * - `data-instant` is Base UI saying the open came from the keyboard, an
+ *   Escape, or a hop between adjacent tooltips/menus. Those happen dozens of
+ *   times a minute and must not animate at all.
+ */
 export const popupMotion = [
-  "transition-[opacity,transform] duration-150 ease-heyo",
+  "transition-[opacity,scale] duration-150 ease-heyo",
   "data-starting-style:scale-[0.98] data-starting-style:opacity-0",
-  "data-ending-style:scale-[0.98] data-ending-style:opacity-0",
+  "data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-100",
+  "data-instant:transition-none",
   "motion-reduce:transition-none",
 ];
 
