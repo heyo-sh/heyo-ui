@@ -629,8 +629,11 @@ SidebarMenuBadge.heyoSidebarTrailing = true;
 
 type SidebarMeterTone = "neutral" | "brand" | "success" | "warning" | "danger";
 
+// `heyo-subtle` is a text-only token, so the neutral tone reads the same grey
+// through its variable — as a background or stroke utility it generated no
+// class and the default meter drew nothing (see Meter).
 const meterFill: Record<SidebarMeterTone, string> = {
-  neutral: "bg-heyo-subtle",
+  neutral: "bg-(--text-color-heyo-subtle)",
   brand: "bg-heyo-brand",
   success: "bg-heyo-success",
   warning: "bg-heyo-warning",
@@ -638,7 +641,7 @@ const meterFill: Record<SidebarMeterTone, string> = {
 };
 
 const meterStroke: Record<SidebarMeterTone, string> = {
-  neutral: "stroke-heyo-subtle",
+  neutral: "stroke-(--text-color-heyo-subtle)",
   brand: "stroke-heyo-brand",
   success: "stroke-heyo-success",
   warning: "stroke-heyo-warning",
