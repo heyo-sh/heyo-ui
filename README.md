@@ -49,7 +49,7 @@ bun add @heyo-sh/heyo-ui
 
 The package ships compiled JS, types and CSS, and works with pnpm, npm, Yarn and
 Bun. It needs React 19 and Tailwind CSS 4.1+, and any bundler that understands
-`exports` — Vite, Next.js, Rspack, Parcel.
+`exports` — Vite, Rspack, Parcel.
 
 For the component reference, the token list and the granular entry points, see
 the [package README](./packages/heyo-ui/README.md).
