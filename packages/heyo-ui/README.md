@@ -51,17 +51,17 @@ away.
 
 ### Requirements
 
-|              |                                                               |
-| ------------ | ------------------------------------------------------------- |
-| React        | 19                                                            |
-| Tailwind CSS | 4.1+                                                          |
-| Bundler      | anything with `exports` support (Vite, Next, Rspack, Parcel…) |
+|              |                                                         |
+| ------------ | ------------------------------------------------------- |
+| React        | 19                                                      |
+| Tailwind CSS | 4.1+                                                    |
+| Bundler      | anything with `exports` support (Vite, Rspack, Parcel…) |
 
 Base UI, `clsx`, `cva` and `tailwind-merge` are bundled as regular
 dependencies — you never install or configure them.
 
 Every module ships with a `"use client"` banner, so the components drop into
-Next.js App Router / RSC without wrappers.
+React Server Components without wrappers.
 
 ### Importing
 
